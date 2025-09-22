@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Food Delivery - Prototype Pattern</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <a href="index.html" class="back-btn">← Back to Home</a>
+    
+    <div class="container">
+        <div class="page-header">
+            <h1>🍕 Food Delivery App</h1>
+            <p>Clone your favorite orders and modify them quickly</p>
+        </div>
+        
+        <div class="content-grid">
+            <div class="card">
+                <h3>📋 Original Orders</h3>
+                <div id="originalOrders"></div>
+            </div>
+            
+            <div class="card">
+                <h3>🔄 Cloned Orders</h3>
+                <div id="clonedOrders"></div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <h3>ℹ️ How it works</h3>
+            <p>Click "Clone Order" to duplicate an existing order. You can then modify the cloned order independently - change items, quantities, or delivery preferences without affecting the original order.</p>
+        </div>
+    </div>
+
+    <script>
+        class FoodOrder {
+            constructor(orderId, items, totalPrice, deliveryAddress, paymentMethod) {
+                this.orderId = orderId;
+                this.items = items;
+                this.totalPrice = totalPrice;
+                this.deliveryAddress = deliveryAddress;
+                this.paymentMethod = paymentMethod;
+                this.orderDate = new Date();
+            }
+
+            // Prototype pattern implementation
+            clone() {
+                const clonedItems = this.items.map(item => ({...item}));
+                const clonedOrder = new FoodOrder(
+                    'CLN-' + Math.random().toString(36).substr(2, 9),
+                    clonedItems,
+                    this.totalPrice,
+                    this.deliveryAddress,
+                    this.paymentMethod
+                );
+                clonedOrder.orderDate = new Date();
+                return clonedOrder;
+            }
+
+            updateItem(itemIndex, newQuantity) {
+                if (this.items[itemIndex]) {
+                    const priceDiff = (newQuantity - this.items[itemIndex].quantity) * this.items[itemIndex].unitPrice;
+                    this.items[itemIndex].quantity = newQuantity;
+                    this.totalPrice += priceDiff;
+                }
+            }
+
+            replaceItem(itemIndex, newItem) {
+                if (this.items[itemIndex]) {
+                    const priceDiff = (newItem.quantity * newItem.unitPrice) - (this.items[itemIndex].quantity * this.items[itemIndex].unitPrice);
+                    this.items[itemIndex] = newItem;
+                    this.totalPrice += priceDiff;
+                }
+            }
+        }
+
+        // Original orders data
+        const originalOrders = [
+            new FoodOrder('ORD-001', [
+                {name: 'Paneer Pizza', quantity: 1, unitPrice: 299},
+                {name: 'Coke', quantity: 1, unitPrice: 45}
+            ], 344, '123 Main St, City', 'Credit Card'),
+            
+            new FoodOrder('ORD-002', [
+                {name: 'Chicken Burger', quantity: 2, unitPrice: 159},
+                {name: 'French Fries', quantity: 1, unitPrice: 89},
+                {name: 'Pepsi', quantity: 2, unitPrice: 45}
+            ], 497, '456 Oak Ave, Town', 'UPI')
+        ];
+
+        let clonedOrders = [];
+
+        function renderOrders() {
+            // Render original orders
+            const originalContainer = document.getElementById('originalOrders');
+            originalContainer.innerHTML = originalOrders.map(order => `
+                <div class="item">
+                    <div class="item-header">
+                        <div>
+                            <div class="item-title">Order #${order.orderId}</div>
+                            <div class="item-details">
+                                Items: ${order.items.map(item => `${item.name} (x${item.quantity})`).join(', ')}<br>
+                                Total: ₹${order.totalPrice}<br>
+                                Address: ${order.deliveryAddress}<br>
+                                Payment: ${order.paymentMethod}<br>
+                                Date: ${order.orderDate.toLocaleDateString()}
+                            </div>
+                        </div>
+                        <button class="clone-btn" onclick="cloneOrder('${order.orderId}')">Clone Order</button>
+                    </div>
+                </div>
+            `).join('');
+
+            // Render cloned orders
+            const clonedContainer = document.getElementById('clonedOrders');
+            if (clonedOrders.length === 0) {
+                clonedContainer.innerHTML = '<p style="text-align: center; color: #7f8c8d; padding: 2rem;">No cloned orders yet. Clone an order to get started!</p>';
+            } else {
+                clonedContainer.innerHTML = clonedOrders.map((order, index) => `
+                    <div class="item">
+                        <div class="item-header">
+                            <div>
+                                <div class="item-title">Order #${order.orderId} <span style="color: #27ae60;">(Cloned)</span></div>
+                                <div class="item-details">
+                                    Items: ${order.items.map(item => `${item.name} (x${item.quantity})`).join(', ')}<br>
+                                    Total: ₹${order.totalPrice}<br>
+                                    Address: ${order.deliveryAddress}<br>
+                                    Payment: ${order.paymentMethod}<br>
+                                    Date: ${order.orderDate.toLocaleDateString()}
+                                </div>
+                            </div>
+                            <div>
+                                <button class="clone-btn" onclick="editClonedOrder(${index})">Edit</button>
+                            </div>
+                        </div>
+                        <div id="editForm${index}" class="edit-form" style="display: none;">
+                            <div class="form-group">
+                                <label>Replace Drink:</label>
+                                <select onchange="replaceDrink(${index}, this.value)">
+                                    <option value="">Select new drink</option>
+                                    <option value="Coke">Coke (₹45)</option>
+                                    <option value="Pepsi">Pepsi (₹45)</option>
+                                    <option value="Sprite">Sprite (₹45)</option>
+                                    <option value="Orange Juice">Orange Juice (₹65)</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Delivery Address:</label>
+                                <input type="text" value="${order.deliveryAddress}" onchange="updateAddress(${index}, this.value)">
+                            </div>
+                            <div class="form-actions">
+                                <button class="btn-small btn-success" onclick="saveChanges(${index})">Save Changes</button>
+                                <button class="btn-small btn-cancel" onclick="cancelEdit(${index})">Cancel</button>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function cloneOrder(orderId) {
+            const originalOrder = originalOrders.find(order => order.orderId === orderId);
+            if (originalOrder) {
+                const clonedOrder = originalOrder.clone();
+                clonedOrders.push(clonedOrder);
+                renderOrders();
+                
+                // Show success message
+                alert(`Order cloned successfully! New Order ID: ${clonedOrder.orderId}`);
+            }
+        }
+
+        function editClonedOrder(index) {
+            document.getElementById(`editForm${index}`).style.display = 'block';
+        }
+
+        function cancelEdit(index) {
+            document.getElementById(`editForm${index}`).style.display = 'none';
+        }
+
+        function saveChanges(index) {
+            document.getElementById(`editForm${index}`).style.display = 'none';
+            renderOrders();
+            alert('Changes saved successfully!');
+        }
+
+        function replaceDrink(orderIndex, newDrink) {
+            if (!newDrink) return;
+            
+            const order = clonedOrders[orderIndex];
+            const drinkIndex = order.items.findIndex(item => 
+                item.name.toLowerCase().includes('coke') || 
+                item.name.toLowerCase().includes('pepsi') || 
+                item.name.toLowerCase().includes('sprite') ||
+                item.name.toLowerCase().includes('juice')
+            );
+            
+            if (drinkIndex !== -1) {
+                const newPrice = newDrink === 'Orange Juice' ? 65 : 45;
+                order.replaceItem(drinkIndex, {
+                    name: newDrink,
+                    quantity: 1,
+                    unitPrice: newPrice
+                });
+                renderOrders();
+            }
+        }
+
+        function updateAddress(orderIndex, newAddress) {
+            clonedOrders[orderIndex].deliveryAddress = newAddress;
+        }
+
+        // Initialize the app
+        renderOrders();
+    </script>
+</body>
+</html>

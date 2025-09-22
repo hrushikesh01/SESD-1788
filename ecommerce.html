@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-commerce - Prototype Pattern</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <a href="index.html" class="back-btn">← Back to Home</a>
+    
+    <div class="container">
+        <div class="page-header">
+            <h1>🛒 E-commerce App</h1>
+            <p>Clone product templates with different variations</p>
+        </div>
+        
+        <div class="content-grid">
+            <div class="card">
+                <h3>📦 Product Templates</h3>
+                <div id="originalProducts"></div>
+            </div>
+            
+            <div class="card">
+                <h3>🔄 Product Variations</h3>
+                <div id="clonedProducts"></div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <h3>ℹ️ How it works</h3>
+            <p>Clone existing product templates and create variations by changing colors, sizes, or prices. Each variation is independent but inherits the base properties from the original template.</p>
+        </div>
+    </div>
+
+    <script>
+        class Product {
+            constructor(productId, name, category, basePrice, color, size, material, description, inStock) {
+                this.productId = productId;
+                this.name = name;
+                this.category = category;
+                this.basePrice = basePrice;
+                this.color = color;
+                this.size = size;
+                this.material = material;
+                this.description = description;
+                this.inStock = inStock;
+                this.createdDate = new Date();
+                this.isVariation = false;
+            }
+
+            // Prototype pattern implementation
+            clone() {
+                const clonedProduct = new Product(
+                    'VAR-' + Math.random().toString(36).substr(2, 9),
+                    this.name,
+                    this.category,
+                    this.basePrice,
+                    this.color,
+                    this.size,
+                    this.material,
+                    this.description,
+                    this.inStock
+                );
+                clonedProduct.createdDate = new Date();
+                clonedProduct.isVariation = true;
+                return clonedProduct;
+            }
+
+            updateColor(newColor) {
+                this.color = newColor;
+                // Adjust price based on color (premium colors cost more)
+                if (['Gold', 'Rose Gold', 'Premium Black'].includes(newColor)) {
+                    this.basePrice = Math.round(this.basePrice * 1.1);
+                }
+            }
+
+            updateSize(newSize) {
+                this.size = newSize;
+                // Adjust price based on size
+                const sizeMultiplier = {
+                    'XS': 0.9,
+                    'S': 0.95,
+                    'M': 1.0,
+                    'L': 1.05,
+                    'XL': 1.1,
+                    'XXL': 1.15
+                };
+                if (sizeMultiplier[newSize]) {
+                    this.basePrice = Math.round(this.basePrice * sizeMultiplier[newSize]);
+                }
+            }
+
+            updatePrice(newPrice) {
+                this.basePrice = newPrice;
+            }
+        }
+
+        // Original product templates
+        const originalProducts = [
+            new Product('TMPL-001', 'Cotton T-Shirt', 'Apparel', 599, 'White', 'M', 'Cotton', 'Comfortable cotton t-shirt for everyday wear', true),
+            new Product('TMPL-002', 'Denim Jeans', 'Apparel', 1299, 'Blue', 'M', 'Denim', 'Classic blue jeans with modern fit', true),
+            new Product('TMPL-003', 'Running Shoes', 'Footwear', 2499, 'Black', '9', 'Synthetic', 'Lightweight running shoes for daily workouts', true)
+        ];
+
+        let clonedProducts = [];
+
+        function renderProducts() {
+            // Render original products
+            const originalContainer = document.getElementById('originalProducts');
+            originalContainer.innerHTML = originalProducts.map(product => `
+                <div class="item">
+                    <div class="item-header">
+                        <div>
+                            <div class="item-title">${product.name} - ${product.productId}</div>
+                            <div class="item-details">
+                                Price: ₹${product.basePrice}<br>
+                                Color: ${product.color}<br>
+                                Size: ${product.size}<br>
+                                Material: ${product.material}<br>
+                                Stock: ${product.inStock ? 'Available' : 'Out of Stock'}
+                            </div>
+                        </div>
+                        <button class="clone-btn" onclick="cloneProduct('${product.productId}')">Clone Product</button>
+                    </div>
+                </div>
+            `).join('');
+
+            // Render cloned products
+            const clonedContainer = document.getElementById('clonedProducts');
+            if (clonedProducts.length === 0) {
+                clonedContainer.innerHTML = '<p style="text-align: center; color: #7f8c8d; padding: 2rem;">No product variations yet. Clone a template to get started!</p>';
+            } else {
+                clonedContainer.innerHTML = clonedProducts.map((product, index) => `
+                    <div class="item">
+                        <div class="item-header">
+                            <div>
+                                <div class="item-title">${product.name} - ${product.productId} <span style="color: #27ae60;">(Variation)</span></div>
+                                <div class="item-details">
+                                    Price: ₹${product.basePrice}<br>
+                                    Color: ${product.color}<br>
+                                    Size: ${product.size}<br>
+                                    Material: ${product.material}<br>
+                                    Created: ${product.createdDate.toLocaleDateString()}
+                                </div>
+                            </div>
+                            <div>
+                                <button class="clone-btn" onclick="editClonedProduct(${index})">Customize</button>
+                            </div>
+                        </div>
+                        <div id="editForm${index}" class="edit-form" style="display: none;">
+                            <div class="form-group">
+                                <label>Color:</label>
+                                <select onchange="updateColor(${index}, this.value)">
+                                    <option value="${product.color}">Current: ${product.color}</option>
+                                    <option value="White">White</option>
+                                    <option value="Black">Black</option>
+                                    <option value="Red">Red</option>
+                                    <option value="Blue">Blue</option>
+                                    <option value="Green">Green</option>
+                                    <option value="Premium Black">Premium Black (+10%)</option>
+                                    <option value="Gold">Gold (+10%)</option>
+                                    <option value="Rose Gold">Rose Gold (+10%)</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Size:</label>
+                                <select onchange="updateSize(${index}, this.value)">
+                                    <option value="${product.size}">Current: ${product.size}</option>
+                                    ${product.category === 'Apparel' ? `
+                                        <option value="XS">XS (-10%)</option>
+                                        <option value="S">S (-5%)</option>
+                                        <option value="M">M</option>
+                                        <option value="L">L (+5%)</option>
+                                        <option value="XL">XL (+10%)</option>
+                                        <option value="XXL">XXL (+15%)</option>
+                                    ` : `
+                                        <option value="7">7</option>
+                                        <option value="8">8</option>
+                                        <option value="9">9</option>
+                                        <option value="10">10</option>
+                                        <option value="11">11</option>
+                                    `}
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Custom Price:</label>
+                                <input type="number" value="${product.basePrice}" onchange="updatePrice(${index}, parseInt(this.value))">
+                            </div>
+                            <div class="form-actions">
+                                <button class="btn-small btn-success" onclick="saveChanges(${index})">Save Changes</button>
+                                <button class="btn-small btn-cancel" onclick="cancelEdit(${index})">Cancel</button>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function cloneProduct(productId) {
+            const originalProduct = originalProducts.find(product => product.productId === productId);
+            if (originalProduct) {
+                const clonedProduct = originalProduct.clone();
+                clonedProducts.push(clonedProduct);
+                renderProducts();
+                
+                alert(`Product cloned successfully! New Product ID: ${clonedProduct.productId}`);
+            }
+        }
+
+        function editClonedProduct(index) {
+            document.getElementById(`editForm${index}`).style.display = 'block';
+        }
+
+        function cancelEdit(index) {
+            document.getElementById(`editForm${index}`).style.display = 'none';
+        }
+
+        function saveChanges(index) {
+            document.getElementById(`editForm${index}`).style.display = 'none';
+            renderProducts();
+            alert('Product variation updated successfully!');
+        }
+
+        function updateColor(index, newColor) {
+            clonedProducts[index].updateColor(newColor);
+            renderProducts();
+        }
+
+        function updateSize(index, newSize) {
+            clonedProducts[index].updateSize(newSize);
+            renderProducts();
+        }
+
+        function updatePrice(index, newPrice) {
+            clonedProducts[index].updatePrice(newPrice);
+        }
+
+        // Initialize the app
+        renderProducts();
+    </script>
+</body>
+</html>

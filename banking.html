@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Banking - Prototype Pattern</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <a href="index.html" class="back-btn">← Back to Home</a>
+    
+    <div class="container">
+        <div class="page-header">
+            <h1>🏦 Banking App</h1>
+            <p>Clone insurance policies and investment plans</p>
+        </div>
+        
+        <div class="content-grid">
+            <div class="card">
+                <h3>📄 Policy Templates</h3>
+                <div id="originalPolicies"></div>
+            </div>
+            
+            <div class="card">
+                <h3>🔄 Customized Policies</h3>
+                <div id="clonedPolicies"></div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <h3>ℹ️ How it works</h3>
+            <p>Clone existing insurance policy templates and customize them with different nominee details, coverage amounts, or terms. Each cloned policy is independent and can be modified without affecting the original template.</p>
+        </div>
+    </div>
+
+    <script>
+        class InsurancePolicy {
+            constructor(policyId, type, coverageAmount, premium, term, nomineeName, nomineeRelation, customerName) {
+                this.policyId = policyId;
+                this.type = type;
+                this.coverageAmount = coverageAmount;
+                this.premium = premium;
+                this.term = term;
+                this.nomineeName = nomineeName;
+                this.nomineeRelation = nomineeRelation;
+                this.customerName = customerName;
+                this.createdDate = new Date();
+                this.status = 'Active';
+            }
+
+            // Prototype pattern implementation
+            clone() {
+                const clonedPolicy = new InsurancePolicy(
+                    'POL-' + Math.random().toString(36).substr(2, 9),
+                    this.type,
+                    this.coverageAmount,
+                    this.premium,
+                    this.term,
+                    this.nomineeName,
+                    this.nomineeRelation,
+                    this.customerName
+                );
+                clonedPolicy.createdDate = new Date();
+                return clonedPolicy;
+            }
+
+            updateNominee(name, relation) {
+                this.nomineeName = name;
+                this.nomineeRelation = relation;
+            }
+
+            updateCoverage(amount) {
+                this.coverageAmount = amount;
+                // Recalculate premium based on coverage (simplified calculation)
+                const baseRate = this.premium / this.coverageAmount;
+                this.premium = Math.round(amount * baseRate);
+            }
+
+            updateCustomer(name) {
+                this.customerName = name;
+            }
+        }
+
+        // Original policy templates
+        const originalPolicies = [
+            new InsurancePolicy('TMPL-001', 'Life Insurance', 500000, 12000, 20, 'Spouse Name', 'Spouse', 'Policy Holder'),
+            new InsurancePolicy('TMPL-002', 'Health Insurance', 300000, 8500, 1, 'Family Member', 'Child', 'Policy Holder'),
+            new InsurancePolicy('TMPL-003', 'Term Insurance', 1000000, 15000, 30, 'Parent Name', 'Parent', 'Policy Holder')
+        ];
+
+        let clonedPolicies = [];
+
+        function renderPolicies() {
+            // Render original policies
+            const originalContainer = document.getElementById('originalPolicies');
+            originalContainer.innerHTML = originalPolicies.map(policy => `
+                <div class="item">
+                    <div class="item-header">
+                        <div>
+                            <div class="item-title">${policy.type} - ${policy.policyId}</div>
+                            <div class="item-details">
+                                Coverage: ₹${policy.coverageAmount.toLocaleString()}<br>
+                                Premium: ₹${policy.premium.toLocaleString()}/year<br>
+                                Term: ${policy.term} years<br>
+                                Nominee: ${policy.nomineeName} (${policy.nomineeRelation})<br>
+                                Customer: ${policy.customerName}
+                            </div>
+                        </div>
+                        <button class="clone-btn" onclick="clonePolicy('${policy.policyId}')">Clone Policy</button>
+                    </div>
+                </div>
+            `).join('');
+
+            // Render cloned policies
+            const clonedContainer = document.getElementById('clonedPolicies');
+            if (clonedPolicies.length === 0) {
+                clonedContainer.innerHTML = '<p style="text-align: center; color: #7f8c8d; padding: 2rem;">No customized policies yet. Clone a template to get started!</p>';
+            } else {
+                clonedContainer.innerHTML = clonedPolicies.map((policy, index) => `
+                    <div class="item">
+                        <div class="item-header">
+                            <div>
+                                <div class="item-title">${policy.type} - ${policy.policyId} <span style="color: #27ae60;">(Customized)</span></div>
+                                <div class="item-details">
+                                    Coverage: ₹${policy.coverageAmount.toLocaleString()}<br>
+                                    Premium: ₹${policy.premium.toLocaleString()}/year<br>
+                                    Term: ${policy.term} years<br>
+                                    Nominee: ${policy.nomineeName} (${policy.nomineeRelation})<br>
+                                    Customer: ${policy.customerName}<br>
+                                    Created: ${policy.createdDate.toLocaleDateString()}
+                                </div>
+                            </div>
+                            <div>
+                                <button class="clone-btn" onclick="editClonedPolicy(${index})">Customize</button>
+                            </div>
+                        </div>
+                        <div id="editForm${index}" class="edit-form" style="display: none;">
+                            <div class="form-group">
+                                <label>Customer Name:</label>
+                                <input type="text" value="${policy.customerName}" onchange="updateCustomer(${index}, this.value)">
+                            </div>
+                            <div class="form-group">
+                                <label>Nominee Name:</label>
+                                <input type="text" value="${policy.nomineeName}" onchange="updateNominee(${index}, this.value, '${policy.nomineeRelation}')">
+                            </div>
+                            <div class="form-group">
+                                <label>Nominee Relation:</label>
+                                <select value="${policy.nomineeRelation}" onchange="updateNominee(${index}, '${policy.nomineeName}', this.value)">
+                                    <option value="Spouse">Spouse</option>
+                                    <option value="Child">Child</option>
+                                    <option value="Parent">Parent</option>
+                                    <option value="Sibling">Sibling</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Coverage Amount:</label>
+                                <select onchange="updateCoverage(${index}, parseInt(this.value))">
+                                    <option value="${policy.coverageAmount}">Current: ₹${policy.coverageAmount.toLocaleString()}</option>
+                                    <option value="200000">₹2,00,000</option>
+                                    <option value="300000">₹3,00,000</option>
+                                    <option value="500000">₹5,00,000</option>
+                                    <option value="1000000">₹10,00,000</option>
+                                    <option value="1500000">₹15,00,000</option>
+                                </select>
+                            </div>
+                            <div class="form-actions">
+                                <button class="btn-small btn-success" onclick="saveChanges(${index})">Save Changes</button>
+                                <button class="btn-small btn-cancel" onclick="cancelEdit(${index})">Cancel</button>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function clonePolicy(policyId) {
+            const originalPolicy = originalPolicies.find(policy => policy.policyId === policyId);
+            if (originalPolicy) {
+                const clonedPolicy = originalPolicy.clone();
+                clonedPolicies.push(clonedPolicy);
+                renderPolicies();
+                
+                alert(`Policy cloned successfully! New Policy ID: ${clonedPolicy.policyId}`);
+            }
+        }
+
+        function editClonedPolicy(index) {
+            document.getElementById(`editForm${index}`).style.display = 'block';
+        }
+
+        function cancelEdit(index) {
+            document.getElementById(`editForm${index}`).style.display = 'none';
+        }
+
+        function saveChanges(index) {
+            document.getElementById(`editForm${index}`).style.display = 'none';
+            renderPolicies();
+            alert('Policy updated successfully!');
+        }
+
+        function updateCustomer(index, name) {
+            clonedPolicies[index].updateCustomer(name);
+        }
+
+        function updateNominee(index, name, relation) {
+            clonedPolicies[index].updateNominee(name, relation);
+        }
+
+        function updateCoverage(index, amount) {
+            clonedPolicies[index].updateCoverage(amount);
+            renderPolicies();
+        }
+
+        // Initialize the app
+        renderPolicies();
+    </script>
+</body>
+</html>
